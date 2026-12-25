@@ -1,5 +1,3 @@
-import { ICredentials } from "./ICredentials";
-
 export interface ILoginDialogProps {
     /**
      * Whether the dialog is open or not.
@@ -11,9 +9,9 @@ export interface ILoginDialogProps {
      */
     onClose: () => void;
     /**
-     * A callback function for when a user submits the login dialog.
-     * @param credentials - The credentials the user wishes to login with.
+     * A callback function for when a user completes Google sign-in.
+     * @param googleCredential - The ID token issued by Google.
      * @returns - Nothing.
      */
-    onSubmit: (credentials: ICredentials) => Promise<void>;
+    onSubmit: (googleCredential: string) => Promise<void>;
 }

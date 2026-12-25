@@ -5,6 +5,7 @@ import { Inquiries } from "./inquiries/Inquiries";
 import { InquiryDetails } from "./inquiries/InquiryDetails";
 import { ListingDetails } from "./inventory/ListingDetails";
 import { useAuth } from "./auth/useAuth";
+import { RequireAdmin } from "./auth/RequireAdmin";
 import { Landing } from "./landing/Landing";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 
@@ -48,8 +49,8 @@ export const Main = (): JSX.Element => {
                         <Route path="/" element={<Landing />} />
                         <Route path="/shop" element={<Page><Inventory /></Page>} />
                         <Route path="/listing/:id" element={<Page><ListingDetails /></Page>} />
-                        <Route path="/inquiries" element={<Page><Inquiries /></Page>} />
-                        <Route path="/inquiries/:id" element={<Page><InquiryDetails /></Page>} />
+                        <Route path="/inquiries" element={<RequireAdmin><Page><Inquiries /></Page></RequireAdmin>} />
+                        <Route path="/inquiries/:id" element={<RequireAdmin><Page><InquiryDetails /></Page></RequireAdmin>} />
                     </Routes>
                 </AppShell.Main>
             </AppShell>
