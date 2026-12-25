@@ -17,6 +17,18 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}/rusty-api
 
 jobs:
+  check-config:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Google sign-in settings
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          : "${GOOGLE_CLIENT_ID:?Set the VITE_GOOGLE_CLIENT_ID repository variable}"
+          : "${ADMIN_EMAILS:?Set the ADMIN_EMAILS repository secret}"
+
   test-client:
     runs-on: ubuntu-latest
     steps:
@@ -29,6 +41,7 @@ jobs:
       - run: npm run build
         env:
           VITE_RUSTY_API_BASE_URL: ${{ vars.VITE_RUSTY_API_BASE_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - run: npx vitest run
       - run: npm run lint
       - uses: actions/upload-artifact@v4
@@ -51,7 +64,7 @@ jobs:
 
   deploy-db:
     if: github.event_name == 'push'
-    needs: [test-client, test-api]
+    needs: [check-config, test-client, test-api]
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -92,12 +105,17 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - name: Deploy to Container Apps
+        env:
+          GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
         run: |
           az extension add --name containerapp --only-show-errors
           az containerapp update \
             --name rusty-api \
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --image "${{ env.IMAGE }}:${{ github.sha }}"
+            --image "${{ env.IMAGE }}:${{ github.sha }}" \
+            --set-env-vars "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" "ADMIN_EMAILS=$ADMIN_EMAILS" \
+            --output none
 
   deploy-client:
     if: github.event_name == 'push'

@@ -4,7 +4,6 @@ import { UserButton } from "./login/UserButton";
 import Rhino from '../../resources/logo/RhinoIcon.png';
 import { useAuth } from "../auth/useAuth";
 import { LoginDialog } from "./login/LoginDialog";
-import { ICredentials } from "./login/ICredentials";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -14,8 +13,8 @@ export const Header = (props: IHeaderProps): JSX.Element => {
     const authContext = useAuth();
     const [isLoginDialogOpen, setLoginDialogOpen] = useState(false);
 
-    const onSubmit = async (creds: ICredentials) => {
-        await authContext.login(creds);
+    const onSubmit = async (googleCredential: string) => {
+        await authContext.login(googleCredential);
         setLoginDialogOpen(false);
     };
 

@@ -54,7 +54,6 @@ export class BaseSvc {
             ...config.headers,
             "Content-Type": contentType || "multipart/form-data",
         };
-        console.log(config);
         return config;
     }
 }

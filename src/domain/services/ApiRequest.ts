@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig } from "axios";
 import { QueryKey, useQuery } from "react-query";
+import { notifySessionExpired } from "../../auth/session";
 
 export class ApiRequest<T> {
 
@@ -12,9 +13,15 @@ export class ApiRequest<T> {
     }
 
     execute = async (): Promise<T> => {
-        const response = await axios.request<T>(this.axiosConfig);
-        return (response.data);
-
+        try {
+            const response = await axios.request<T>(this.axiosConfig);
+            return response.data;
+        } catch (e) {
+            if (axios.isAxiosError(e) && e.response?.status === 401) {
+                notifySessionExpired();
+            }
+            throw e;
+        }
     }
 }
 

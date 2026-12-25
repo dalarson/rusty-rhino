@@ -1,30 +1,32 @@
-import { ILoginDialogProps } from "./ILoginDialogProps"
-import { Button, Group, Loader, Modal, PasswordInput, Stack, Text, TextInput } from '@mantine/core';
 import { useState } from "react";
-import { ICredentials } from "./ICredentials";
+import { Center, Loader, Modal, Stack, Text } from "@mantine/core";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
+import axios from "axios";
+import { ILoginDialogProps } from "./ILoginDialogProps";
+
+const SIGN_IN_FAILED = "Sign-in failed. Please try again.";
 
 export const LoginDialog = (props: ILoginDialogProps): JSX.Element => {
-
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     const [isLoading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+    const [error, setError] = useState(clientId ? "" : "Google sign-in is not configured.");
 
-    const onLoginClick = () => {
+    const onCredential = async (credential: string | undefined) => {
+        if (!credential) {
+            setError(SIGN_IN_FAILED);
+            return;
+        }
         setLoading(true);
         setError("");
-        const creds: ICredentials = {
-            username,
-            password
+        try {
+            await props.onSubmit(credential);
+        } catch (e) {
+            const notAuthorized = axios.isAxiosError(e) && e.response?.status === 403;
+            setError(notAuthorized ? "This Google account isn't authorized to sign in." : SIGN_IN_FAILED);
+        } finally {
+            setLoading(false);
         }
-        props.onSubmit(creds).then(() => {
-            setLoading(false);
-        }).catch(() => {
-            setError("Invalid username or password");
-            setLoading(false);
-        });
-    }
+    };
 
     return (
         <Modal
@@ -34,21 +36,19 @@ export const LoginDialog = (props: ILoginDialogProps): JSX.Element => {
             title={"Admin login"}
         >
             <Stack>
-                <TextInput
-                    label="Username"
-                    value={username}
-                    onChange={(event) => setUsername(event.currentTarget.value)}
-                />
-                <PasswordInput
-                    value={password}
-                    label="Password"
-                    onChange={(event) => setPassword(event.currentTarget.value)}
-                />
-                {error && <Text c="red" size="sm">{error}</Text>}
-                <Group justify="left">
-                    <Button leftSection={isLoading ? <Loader type="dots" color="white" /> : undefined} title="Login" onClick={onLoginClick} >{isLoading ? "Logging in..." : "Login"}</Button>
-                    <Button title="Cancel" onClick={props.onClose} variant="default">Cancel</Button>
-                </Group>
+                {clientId && (
+                    <GoogleOAuthProvider clientId={clientId} onScriptLoadError={() => setError("Could not load Google sign-in.")}>
+                        <Center>
+                            {isLoading
+                                ? <Loader type="dots" />
+                                : <GoogleLogin
+                                    onSuccess={(response) => onCredential(response.credential)}
+                                    onError={() => setError(SIGN_IN_FAILED)}
+                                />}
+                        </Center>
+                    </GoogleOAuthProvider>
+                )}
+                {error && <Text c="red" size="sm" ta="center" role="alert">{error}</Text>}
             </Stack>
         </Modal>
     );

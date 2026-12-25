@@ -8,7 +8,7 @@
 #   SUPABASE_URL, SUPABASE_SERVICE_KEY   (image uploads)
 #
 # Optional (have defaults):
-#   ADMIN_USER_1, ADMIN_PASS_1, ADMIN_USER_2, ADMIN_PASS_2
+#   GOOGLE_CLIENT_ID, ADMIN_EMAILS   (admin sign-in; disabled if either is empty)
 #   JWT_SECRET, CORS_ALLOWED_ORIGINS
 
 set -e
@@ -23,6 +23,9 @@ if [ -f "$API_DIR/.env.local" ]; then
     source "$API_DIR/.env.local"
     set +a
 fi
+
+# The client uses the same Google client ID as the API
+export VITE_GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}"
 
 # Check required env vars
 MISSING=""
