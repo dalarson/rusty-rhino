@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.rusty_rhino.rusty_api.models.InventoryItem;
+import com.rusty_rhino.rusty_api.models.InventoryStatus;
 import com.rusty_rhino.rusty_api.repository.InventoryRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 @AllArgsConstructor
 public class InventoryController {
     private final InventoryRepository repo;
+
+    record StatusUpdate(InventoryStatus status) {
+    }
 
     @GetMapping("/inventory")
     List<InventoryItem> getInventory() {
@@ -39,6 +43,9 @@ public class InventoryController {
     public String insertInventoryItem(@RequestBody InventoryItem item) {
         try {
             item.setId(null);
+            if (item.getStatus() == null) {
+                item.setStatus(InventoryStatus.AVAILABLE);
+            }
             return repo.save(item).getId().toString();
         } catch (Exception e) {
             log.error(e.getMessage(), e);
@@ -66,6 +73,21 @@ public class InventoryController {
             log.error(e.getMessage(), e);
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save inventory item", e);
         }
+    }
+
+    @PatchMapping("/inventory/{id}/status")
+    public void updateInventoryStatus(@PathVariable UUID id, @RequestBody StatusUpdate update) {
+        if (update.status() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Status is required");
+        }
+        InventoryItem item = repo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found"));
+        if (!item.getStatus().canMoveTo(update.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot move item from " + item.getStatus() + " to " + update.status());
+        }
+        item.setStatus(update.status());
+        repo.save(item);
     }
 
     @DeleteMapping("/inventory/{id}")

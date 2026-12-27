@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.rusty_rhino.rusty_api.models.InterestEntry;
+import com.rusty_rhino.rusty_api.models.InventoryStatus;
 import com.rusty_rhino.rusty_api.repository.InterestRepository;
+import com.rusty_rhino.rusty_api.repository.InventoryRepository;
 import com.rusty_rhino.rusty_api.services.InquiryEmailService;
 
 import lombok.AllArgsConstructor;
@@ -30,6 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 public class InterestController {
 
     private final InterestRepository repo;
+    private final InventoryRepository inventoryRepo;
     private final InquiryEmailService emailService;
 
     @GetMapping
@@ -84,6 +87,10 @@ public class InterestController {
             return ResponseEntity.badRequest().body("Message must be 250 characters or less");
         }
 
+        if (isArchived(entry.getInventoryItemId())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("This item is no longer available");
+        }
+
         entry.setCreatedAt(System.currentTimeMillis());
         entry.setId(null);
         entry.setAddressed(false);
@@ -96,6 +103,19 @@ public class InterestController {
         } catch (Exception e) {
             log.error("Failed to save interest entry", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to save");
+        }
+    }
+
+    private boolean isArchived(String itemId) {
+        if (itemId == null) {
+            return false;
+        }
+        try {
+            return inventoryRepo.findById(UUID.fromString(itemId))
+                    .map(item -> item.getStatus() == InventoryStatus.ARCHIVED)
+                    .orElse(false);
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 }

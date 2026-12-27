@@ -15,10 +15,18 @@ export type InventoryItem = {
     sold: boolean;
     // the type of the item, could correspond to the room in which it belongs.
     type: InventoryItemType;
+    // which section lists the item; edits ignore it, use InventorySvc.setStatus to move an item
+    status?: InventoryStatus;
     // legacy: URLs for "before" photos
     beforeImgUrls?: string[];
     // legacy: URLs for "after" photos
     afterImgUrls?: string[];
+}
+
+export enum InventoryStatus {
+    Available = "AVAILABLE",
+    ComingSoon = "COMING_SOON",
+    Archived = "ARCHIVED"
 }
 
 export enum InventoryItemType {

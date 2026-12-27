@@ -1,4 +1,5 @@
 import { Button, Drawer, Stack, Text, TextInput } from "@mantine/core";
+import axios from "axios";
 import { useState } from "react";
 import { useForm } from "@mantine/form";
 import { useQueryClient } from "react-query";
@@ -47,7 +48,8 @@ export const PostInquiryPanel = (props: IPostInquiryPanelProps): JSX.Element => 
             props.onDismiss();
         }).catch((e: Error) => {
             console.log("Failed to post inquiry: ", e);
-            setError(e);
+            const itemArchived = axios.isAxiosError(e) && e.response?.status === 409;
+            setError(itemArchived ? new Error("Sorry, this item is no longer available.") : e);
             setLoading(false);
         })
     }

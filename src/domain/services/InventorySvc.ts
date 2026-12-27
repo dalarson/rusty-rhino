@@ -1,4 +1,4 @@
-import { InventoryItem } from "../types/InventoryItem";
+import { InventoryItem, InventoryStatus } from "../types/InventoryItem";
 import { AxiosRequestConfig } from "axios";
 import { BaseSvc } from "./BaseSvc";
 import { ApiRequest } from "./ApiRequest";
@@ -21,6 +21,10 @@ export class InventorySvc extends BaseSvc {
     patchInventoryItem(item: InventoryItem): ApiRequest<string> {
         const axiosConfig = this.axiosPatchConfig(`${inventoryUrl}/${item.id!.toString()}`, item);
         return new ApiRequest<string>(undefined, axiosConfig);
+    }
+    setStatus(id: string, status: InventoryStatus): ApiRequest<void> {
+        const axiosConfig = this.axiosPatchConfig(`${inventoryUrl}/${id}/status`, { status });
+        return new ApiRequest<void>(undefined, axiosConfig);
     }
     deleteInventoryItem(id: string): ApiRequest<void> {
         const axiosConfig = this.axiosDeleteConfig(`${inventoryUrl}/${id}`);
