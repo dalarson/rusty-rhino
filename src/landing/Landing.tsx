@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { Button, Card, Container, Group, Image, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { IconArrowRight, IconHammer, IconMessageCircle, IconTruckDelivery } from "@tabler/icons-react";
 import Rhino from "../../resources/logo/Logo.png";
+import Fallback from "../../resources/img/fallback.png";
 import { InventorySvc } from "../domain/services/InventorySvc";
 import { useApiRequest } from "../domain/services/ApiRequest";
+import { InventoryStatus } from "../domain/types/InventoryItem";
 import { getPhotos } from "../utils/photos";
 import { formatPrice } from "../utils/formatPrice";
 import { Reveal } from "./Reveal";
@@ -50,7 +52,7 @@ const Hero = () => (
 const Featured = () => {
     const inventorySvc = useMemo(() => new InventorySvc(), []);
     const { data } = useApiRequest(inventorySvc.getInventory());
-    const items = (data ?? []).slice(0, 3);
+    const items = (data ?? []).filter((item) => item.status === InventoryStatus.Available).slice(0, 3);
     if (items.length === 0) return null;
 
     return (
@@ -67,7 +69,7 @@ const Featured = () => {
                 {items.map((item, i) => (
                     <Reveal key={item.id} delay={i * 120}>
                         <Card component={Link} to={`/listing/${item.id}`} className="lift-card" padding={0} radius="lg" withBorder style={{ textDecoration: "none", color: "inherit" }}>
-                            <Image src={getPhotos(item)[0]} fallbackSrc="resources/images/fallback.png" h={240} fit="cover" />
+                            <Image src={getPhotos(item)[0]} fallbackSrc={Fallback} h={240} fit="cover" />
                             <Group justify="space-between" p="md">
                                 <Text fw={600}>{item.name}</Text>
                                 {item.price > 0 && <Text c="rust.6" fw={600}>{formatPrice(item.price)}</Text>}

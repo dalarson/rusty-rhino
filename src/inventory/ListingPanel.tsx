@@ -2,7 +2,7 @@ import { Button, Drawer, Select, Stack, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { InventorySvc } from "../domain/services/InventorySvc";
 import { useForm } from "@mantine/form";
-import { InventoryItemType } from "../domain/types/InventoryItem";
+import { InventoryItemType, InventoryStatus } from "../domain/types/InventoryItem";
 import { useQueryClient } from "react-query";
 import { CacheKeys } from "../domain/services/CacheKeys";
 import { IListingPanelProps } from "./IListingPanelProps";
@@ -23,24 +23,25 @@ export const ListingPanel = (props: IListingPanelProps): JSX.Element => {
     const [isLoading, setLoading] = useState<boolean>(false);
 
     const cannotBeEmpty = (value: string) => { if (value.length === 0) return "Value cannot be empty." }
+    const priceRequired = props.section.status === InventoryStatus.Available;
     // FORM Metadata
     const form = useForm({
         mode: 'uncontrolled',
         initialValues: props.item !== undefined ? {
             name: props.item.name,
             description: props.item.description,
-            price: props.item.price,
+            price: props.item.price > 0 || priceRequired ? props.item.price.toString() : '',
             type: props.item.type
         } : {
             name: '',
             description: '',
-            price: 0,
+            price: priceRequired ? '0' : '',
             type: InventoryItemType.Misc
         },
         validate: {
             name: cannotBeEmpty,
             description: cannotBeEmpty,
-            price: (value: number) => (/^\d+(,\d{1,2})?$/.test(value.toString()) ? null : "Price must be valid format (i.e. 79.95)."),
+            price: (value: string) => ((!priceRequired && value === '') || /^\d+(\.\d{1,2})?$/.test(value) ? null : "Price must be valid format (i.e. 79.95)."),
             type: () => null
         }
     })
@@ -50,13 +51,17 @@ export const ListingPanel = (props: IListingPanelProps): JSX.Element => {
         try {
             if (photos.length === 0) throw new Error("At least one photo is required");
             const imgUrls = photos.map(p => p.url!);
+            const item = { ...values, price: Number(values.price), imgUrls, sold: false };
             if (props.item == undefined) {
-                await inventorySvc.addInventoryItem({ ...values, imgUrls, sold: false }).execute();
+                await inventorySvc.addInventoryItem({ ...item, status: props.section.status }).execute();
             } else {
-                await inventorySvc.patchInventoryItem({ ...values, imgUrls, id: props.item.id, sold: false }).execute();
+                await inventorySvc.patchInventoryItem({ ...item, id: props.item.id }).execute();
             }
 
-            queryClient.invalidateQueries({ queryKey: CacheKeys.Inventory });
+            await queryClient.invalidateQueries({ queryKey: CacheKeys.Inventory });
+            // the panel stays mounted, so its next edit must start from the saved values
+            if (props.item !== undefined) form.setInitialValues(values);
+            setLoading(false);
             onDismiss();
         } catch (e: unknown) {
             const error = e instanceof Error ? e : new Error(String(e));
@@ -103,7 +108,7 @@ export const ListingPanel = (props: IListingPanelProps): JSX.Element => {
                             {...form.getInputProps('description')}
                         />
                         <TextInput
-                            withAsterisk
+                            withAsterisk={priceRequired}
                             label="Price"
                             key={form.key('price')}
                             {...form.getInputProps('price')}

@@ -66,6 +66,16 @@ body {
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
+/* Below Mantine's sm breakpoint the nav gets its own row; see the header height in Main.tsx */
+@media (max-width: 47.99em) {
+  header .site-nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-around;
+    gap: 8px;
+  }
+}
+
 .nav-link {
   position: relative;
   padding: 6px 2px;

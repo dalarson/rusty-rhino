@@ -2,8 +2,9 @@ import { ActionIcon, Card, Text, Center, Stack } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
 import { useDisclosure } from '@mantine/hooks';
 import { ListingPanel } from "./ListingPanel";
+import { ISection } from "./sections";
 
-export const AddListing = (): JSX.Element => {
+export const AddListing = ({ section }: { section: ISection }): JSX.Element => {
 
     const [opened, { open, close }] = useDisclosure(false);
 
@@ -21,7 +22,7 @@ export const AddListing = (): JSX.Element => {
                     <Text>Add new listing</Text>
                 </Stack >
             </Card >
-            <ListingPanel isOpen={opened} onDismiss={close}></ListingPanel>
+            <ListingPanel section={section} isOpen={opened} onDismiss={close}></ListingPanel>
         </>
     )
 }

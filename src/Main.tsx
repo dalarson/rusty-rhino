@@ -7,11 +7,14 @@ import { ListingDetails } from "./inventory/ListingDetails";
 import { useAuth } from "./auth/useAuth";
 import { RequireAdmin } from "./auth/RequireAdmin";
 import { Landing } from "./landing/Landing";
+import { InventoryStatus } from "./domain/types/InventoryItem";
+import { sections } from "./inventory/sections";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 
 const links = [
     { to: "/", label: "Home" },
     { to: "/shop", label: "Shop" },
+    { to: "/past-works", label: "Past Works" },
 ];
 
 const Navigation = () => {
@@ -20,9 +23,9 @@ const Navigation = () => {
     const all = isAdmin ? [...links, { to: "/inquiries", label: "Inquiries" }] : links;
 
     return (
-        <Group gap="lg">
+        <Group gap="lg" className="site-nav">
             {all.map((l) => (
-                <Link key={l.to} to={l.to} className="nav-link" data-active={location.pathname === l.to}>
+                <Link key={l.to} to={l.to} className="nav-link" data-active={location.pathname === l.to || (l.to === "/shop" && location.pathname.startsWith("/shop/"))}>
                     {l.label}
                 </Link>
             ))}
@@ -38,7 +41,7 @@ export const Main = (): JSX.Element => {
     return (
         <BrowserRouter>
             <AppShell
-                header={{ height: 60 }}
+                header={{ height: { base: 100, sm: 60 } }}
                 padding={0}
             >
                 <AppShell.Header className="site-header">
@@ -47,7 +50,13 @@ export const Main = (): JSX.Element => {
                 <AppShell.Main>
                     <Routes>
                         <Route path="/" element={<Landing />} />
-                        <Route path="/shop" element={<Page><Inventory /></Page>} />
+                        {Object.values(InventoryStatus).map((status) => (
+                            <Route
+                                key={status}
+                                path={sections[status].path}
+                                element={<Page key={status}><Inventory status={status} /></Page>}
+                            />
+                        ))}
                         <Route path="/listing/:id" element={<Page><ListingDetails /></Page>} />
                         <Route path="/inquiries" element={<RequireAdmin><Page><Inquiries /></Page></RequireAdmin>} />
                         <Route path="/inquiries/:id" element={<RequireAdmin><Page><InquiryDetails /></Page></RequireAdmin>} />

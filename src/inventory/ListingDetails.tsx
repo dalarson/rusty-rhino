@@ -7,8 +7,10 @@ import { InventorySvc } from "../domain/services/InventorySvc";
 import { useApiRequest } from "../domain/services/ApiRequest";
 import { formatPrice } from "../utils/formatPrice";
 import { PostInquiryPanel } from "../inquiries/PostInquiryPanel";
-import { InventoryItem } from "../domain/types/InventoryItem";
+import { InventoryItem, InventoryStatus } from "../domain/types/InventoryItem";
 import { getPhotos } from "../utils/photos";
+import Fallback from "../../resources/img/fallback.png";
+import { ISection, sections } from "./sections";
 
 export const ListingDetails = (): JSX.Element => {
     const { id } = useParams<{ id: string }>();
@@ -33,31 +35,34 @@ export const ListingDetails = (): JSX.Element => {
         </Container>
     );
 
+    const section = sections[item.status ?? InventoryStatus.Available];
+
     return (
         <Container size="md" pb="xl">
             <Group justify="space-between" mb="md">
                 <Button 
                     variant="subtle" 
                     leftSection={<IconArrowLeft size={16} />} 
-                    onClick={() => navigate('/shop')}
+                    onClick={() => navigate(section.path)}
                 >
-                    Back to Shop
+                    {section.backLabel}
                 </Button>
-                <Button color="rust" radius="md" onClick={toggleInquiry}>
-                    I want this!
-                </Button>
+                {section.allowsInquiries &&
+                    <Button color="rust" radius="md" onClick={toggleInquiry}>
+                        I want this!
+                    </Button>}
             </Group>
 
             <Stack gap="xl">
-                <CardSection item={item} />
+                <CardSection item={item} section={section} />
             </Stack>
 
-            <PostInquiryPanel listingId={item.id!} isOpen={inquiryOpened} onDismiss={toggleInquiry} />
+            {section.allowsInquiries && <PostInquiryPanel listingId={item.id!} isOpen={inquiryOpened} onDismiss={toggleInquiry} />}
         </Container>
     );
 };
 
-const CardSection = ({ item }: { item: InventoryItem }) => (
+const CardSection = ({ item, section }: { item: InventoryItem; section: ISection }) => (
     <Stack gap="md">
         <Gallery photos={getPhotos(item)} />
         
@@ -66,9 +71,9 @@ const CardSection = ({ item }: { item: InventoryItem }) => (
                 <Title order={1}>{item.name}</Title>
                 <Badge size="lg" variant="light" color="rust" mt="xs">{item.type}</Badge>
             </div>
-            {item.price > 0 && (
+            {section.showsPrice && (item.price > 0 || section.missingPriceLabel) && (
                 <Text fw={700} size="xl" c="rust.6">
-                    {formatPrice(item.price)}
+                    {item.price > 0 ? formatPrice(item.price) : section.missingPriceLabel}
                 </Text>
             )}
         </Group>
@@ -91,7 +96,7 @@ const Gallery = ({ photos }: { photos: string[] }) => {
                     mah={500}
                     w="auto"
                     fit="contain"
-                    fallbackSrc="/resources/images/fallback.png"
+                    fallbackSrc={Fallback}
                 />
             </Center>
             {photos.length > 1 && (

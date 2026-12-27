@@ -47,7 +47,7 @@ export const ConfirmDeleteListingDialog = (props: IConfirmDeleteListingDialogPro
             <Center><Image src={getPhotos(props.item)[0]} radius={'md'} h={200} w='auto' fit='contain' /></Center>
             <Group justify="space-between" mt="md" mb="xs">
                 <Text fw={500}>{props.item.name}</Text>
-                {props.item.price && <Badge color="green">{formatPrice(props.item.price)}</Badge>}
+                {props.item.price > 0 && <Badge color="green">{formatPrice(props.item.price)}</Badge>}
             </Group>
             <ButtonGroup>
                 <Button color="red" type="button" onClick={deleteItem}>Yes, delete it</Button>

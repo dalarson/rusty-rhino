@@ -7,6 +7,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -34,4 +36,6 @@ public class InventoryItem {
     private List<String> afterImgUrls = new java.util.ArrayList<>();
     private boolean sold;
     private String type;
+    @Enumerated(EnumType.STRING)
+    private InventoryStatus status = InventoryStatus.AVAILABLE;
 }
